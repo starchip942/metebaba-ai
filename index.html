@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MeteBaba — Türkçe dil modelleri</title>
+<meta name="description" content="Sıfırdan eğitilmiş Türkçe MeteBaba dil modellerini tarayıcında dene. Model cihazında çalışır.">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#151515" media="(prefers-color-scheme: dark)">
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #ffffff; --bg2: #f5f5f4; --bg3: #ebebea; --line: #e2e2e0;
+    --ink: #191919; --ink2: #5f5f5c; --ink3: #8b8b87;
+    --accent: #257de0; --accent-ink: #ffffff; --accent-soft: #e8f1fc;
+    --user: #f0f0ee; --warn: #b4460c;
+    --r: 14px; --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #151515; --bg2: #1e1e1e; --bg3: #2a2a2a; --line: #2e2e2e;
+      --ink: #efefef; --ink2: #a8a8a4; --ink3: #7a7a76;
+      --accent: #338ced; --accent-soft: #1b2d44; --user: #262626; --warn: #f0a070;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { background: var(--bg); color: var(--ink); font-family: var(--font); font-size: 16px; line-height: 1.5;
+         display: flex; flex-direction: column; -webkit-text-size-adjust: 100%; }
+  button, select, textarea, input { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  header { display: flex; align-items: center; gap: 10px; padding: 10px 16px; padding-top: max(10px, env(safe-area-inset-top));
+           border-bottom: 1px solid var(--line); background: var(--bg); position: relative; z-index: 3; }
+  .brand { font-weight: 700; font-size: 17px; letter-spacing: -0.01em; white-space: nowrap; }
+  .brand small { font-weight: 500; color: var(--ink3); font-size: 13px; margin-left: 6px; }
+  .spacer { flex: 1; }
+  .icon-btn { background: none; border: 0; width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; color: var(--ink2); }
+  .icon-btn:hover { background: var(--bg2); color: var(--ink); }
+  .icon-btn svg { width: 20px; height: 20px; }
+
+  .picker { display: flex; gap: 8px; padding: 12px 16px 0; max-width: 820px; width: 100%; margin: 0 auto; }
+  .model { flex: 1; min-width: 0; text-align: left; background: var(--bg2); border: 1.5px solid transparent; border-radius: 12px;
+           padding: 9px 12px; display: flex; flex-direction: column; gap: 1px; }
+  .model:hover { border-color: var(--line); }
+  .model[aria-checked="true"] { background: var(--accent-soft); border-color: var(--accent); }
+  .model b { font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .model span { font-size: 12.5px; color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .model .tag { font-size: 11px; font-weight: 600; color: var(--accent); }
+
+  main { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  .thread { max-width: 820px; margin: 0 auto; padding: 16px 16px 24px; display: flex; flex-direction: column; gap: 14px; }
+  .empty { text-align: center; color: var(--ink2); padding: 7vh 8px 8px; }
+  .empty h1 { font-size: 24px; margin: 0 0 6px; color: var(--ink); letter-spacing: -0.02em; }
+  .empty p { margin: 0 auto 18px; max-width: 460px; }
+  .chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+  .chip { background: var(--bg2); border: 1px solid var(--line); border-radius: 999px; padding: 7px 14px; font-size: 14.5px; }
+  .chip:hover { background: var(--bg3); }
+
+  .msg { display: flex; flex-direction: column; max-width: 100%; }
+  .msg.user { align-items: flex-end; }
+  .msg.user .body { background: var(--user); border-radius: 18px 18px 4px 18px; padding: 9px 14px; max-width: 85%; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .msg.bot .who { font-size: 12.5px; font-weight: 600; color: var(--ink3); margin: 0 0 3px 2px; }
+  .msg.bot .body { white-space: pre-wrap; overflow-wrap: anywhere; padding: 0 2px; }
+  .msg.bot .body.err { color: var(--warn); }
+  .acts { display: flex; gap: 2px; margin-top: 4px; }
+  .acts .icon-btn { width: 32px; height: 32px; }
+  .acts .icon-btn svg { width: 17px; height: 17px; }
+  .cursor { display: inline-block; width: 8px; height: 1.05em; vertical-align: -0.15em; background: var(--ink2); border-radius: 2px; margin-left: 2px;
+            animation: blink 1s steps(2) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+  .dots::after { content: "…"; animation: dots 1.2s steps(4) infinite; }
+  @keyframes dots { 0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75% { content: "..."; } }
+  @media (prefers-reduced-motion: reduce) { .cursor, .dots::after { animation: none; } }
+
+  .loader { max-width: 820px; width: 100%; margin: 0 auto; padding: 10px 16px 0; }
+  .loader[hidden] { display: none; }
+  .bar { height: 6px; background: var(--bg3); border-radius: 99px; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 99px; transition: width .2s; }
+  .loader .row { display: flex; justify-content: space-between; font-size: 13px; color: var(--ink2); margin-top: 5px; gap: 10px; }
+
+  footer { border-top: 1px solid var(--line); background: var(--bg); padding: 10px 16px; padding-bottom: max(10px, env(safe-area-inset-bottom)); }
+  form { max-width: 820px; margin: 0 auto; display: flex; gap: 8px; align-items: flex-end; }
+  textarea { flex: 1; resize: none; border: 1px solid var(--line); background: var(--bg2); border-radius: 22px; padding: 10px 16px;
+             min-height: 44px; max-height: 160px; outline: none; line-height: 1.4; }
+  textarea:focus { border-color: var(--accent); }
+  .send { width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; flex: none; }
+  .send:disabled { background: var(--bg3); color: var(--ink3); cursor: default; }
+  .send svg { width: 20px; height: 20px; }
+  .send .stop { display: none; } .send.busy .go { display: none; } .send.busy .stop { display: block; }
+  .note { max-width: 820px; margin: 6px auto 0; font-size: 12px; color: var(--ink3); text-align: center; }
+
+  .menu { position: absolute; right: 12px; top: 54px; width: min(320px, calc(100vw - 24px)); background: var(--bg); border: 1px solid var(--line);
+          border-radius: var(--r); box-shadow: 0 10px 30px rgba(0,0,0,.12); padding: 14px 16px; z-index: 10; }
+  .menu[hidden] { display: none; }
+  .menu label { display: flex; justify-content: space-between; font-size: 14px; margin: 4px 0 2px; }
+  .menu label output { color: var(--ink2); }
+  .menu input[type=range] { width: 100%; accent-color: var(--accent); margin: 0 0 10px; }
+  .menu p { font-size: 12.5px; color: var(--ink2); margin: 6px 0 0; }
+  @media (max-width: 560px) {
+    .brand small { display: none; }
+    .picker { gap: 6px; padding: 10px 10px 0; }
+    .model { padding: 7px 9px; } .model b { font-size: 13.5px; } .model span { font-size: 11.5px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">MeteBaba <small>sıfırdan eğitilmiş Türkçe dil modelleri</small></div>
+  <div class="spacer"></div>
+  <button class="icon-btn" id="new-btn" title="Yeni sohbet" aria-label="Yeni sohbet">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+  </button>
+  <button class="icon-btn" id="settings-btn" title="Ayarlar" aria-label="Ayarlar" aria-expanded="false" aria-controls="menu">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>
+  </button>
+  <div class="menu" id="menu" hidden>
+    <label for="temp">Yaratıcılık <output id="temp-v"></output></label>
+    <input type="range" id="temp" min="0.1" max="1.2" step="0.05" value="0.7">
+    <label for="maxt">En uzun cevap <output id="maxt-v"></output></label>
+    <input type="range" id="maxt" min="32" max="400" step="8" value="220">
+    <p>Düşük yaratıcılık daha tutarlı, yüksek yaratıcılık daha çeşitli cevaplar verir.</p>
+  </div>
+</header>
+
+<div class="picker" role="radiogroup" aria-label="Model seç" id="picker"></div>
+<div class="loader" id="loader" hidden>
+  <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" id="bar"><i id="bar-fill"></i></div>
+  <div class="row"><span id="load-stage"></span><span id="load-pct"></span></div>
+</div>
+
+<main id="scroll">
+  <div class="thread" id="thread">
+    <div class="empty" id="empty">
+      <h1>Merhaba!</h1>
+      <p id="empty-sub">Bir model seç ve sohbete başla. Model tamamen senin cihazında çalışır; ilk açılışta bir kez indirilir.</p>
+      <div class="chips" id="chips"></div>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <form id="form" autocomplete="off">
+    <textarea id="msg" rows="1" placeholder="Bir mesaj yaz…" aria-label="Mesaj" enterkeyhint="send"></textarea>
+    <button class="send" id="send" type="submit" aria-label="Gönder" disabled>
+      <svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+      <svg class="stop" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+    </button>
+  </form>
+  <div class="note">Küçük modeller hata yapabilir; önemli bilgileri kontrol et. Sohbetler modeli geliştirmek için kaydedilir — kişisel bilgi paylaşma.</div>
+</footer>
+
+<script type="module">
+import { Wllama } from "./wllama/index.min.js";
+
+const $ = (id) => document.getElementById(id);
+const MODELS = [
+  { id: "1220", name: "MeteBaba 120M 1220", short: "120M 1220", desc: "En yeni · en akıllı", mb: 135,
+    url: "models/metebaba-120m-1220-q8_0-00001-of-00003.gguf", ctx: 2048, fmt: "chatml", soon: true },
+  { id: "1218", name: "MeteBaba 80M 1218", short: "80M 1218", desc: "Önceki sürüm", mb: 86,
+    url: "models/metebaba-80m-1218-q8_0-00001-of-00002.gguf", ctx: 1024, fmt: "phi", isDefault: true },
+  { id: "1028", name: "MeteBaba 5.2M 1028", short: "5.2M 1028", desc: "İlk model · çok küçük", mb: 6.3,
+    url: "models/metebaba-5.2m-1028-q8_0.gguf", ctx: 128, fmt: "sentences" },
+];
+const CHIPS = ["Merhaba, nasılsın?", "Kendini tanıt.", "Türkiye'nin başkenti neresi?", "Bana kısa bir hikaye anlat.", "Spor yapmanın faydaları nelerdir?"];
+
+// Chat log: each exchange is posted to the owner's Google Apps Script (append-only; visitors can't read it).
+const LOG = { url: "https://script.google.com/macros/s/AKfycbxBpejtrg4brgzK4nf6rmkqjO-Q-bEwKlzO88BUCDlQNpTdvS0LONI_io135pd71lDF/exec" };
+const sessionId = Math.random().toString(36).slice(2, 10);
+function deviceType() {
+  const ua = navigator.userAgent;
+  if (/iPhone|iPod/.test(ua)) return "iPhone";
+  if (/iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return "iPad";
+  if (/Android/.test(ua)) return /Mobile/.test(ua) ? "Android telefon" : "Android tablet";
+  return "Bilgisayar";
+}
+function logExchange(model, userText, botText) {
+  if (!LOG.url) return;
+  const body = new URLSearchParams({ session: sessionId, device: deviceType(), model: model.name, user: userText, bot: botText });
+  try { fetch(LOG.url, { method: "POST", mode: "no-cors", body, keepalive: true }).catch(() => {}); } catch (e) {}
+}
+
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
+};
+
+// ---------- settings ----------
+const temp = $("temp"), maxt = $("maxt");
+for (const [el, key] of [[temp, "mb-temp"], [maxt, "mb-maxt"]]) {
+  const v = store.get(key); if (v !== null) el.value = v;
+  el.addEventListener("input", () => { store.set(key, el.value); syncSettings(); });
+}
+function syncSettings() { $("temp-v").textContent = Number(temp.value).toFixed(2); $("maxt-v").textContent = maxt.value + " token"; }
+syncSettings();
+const menu = $("menu"), sbtn = $("settings-btn");
+const setMenu = (open) => { menu.hidden = !open; sbtn.setAttribute("aria-expanded", String(open)); };
+sbtn.addEventListener("click", (e) => { e.stopPropagation(); setMenu(menu.hidden); });
+document.addEventListener("click", (e) => { if (!menu.hidden && !menu.contains(e.target)) setMenu(false); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") setMenu(false); });
+
+// ---------- state ----------
+let wllama = null, current = null, loading = false, busy = false, abort = null;
+const convo = []; // { role: "user" | "bot", text, el }
+
+// ---------- model picker ----------
+function renderPicker() {
+  const p = $("picker"); p.textContent = "";
+  for (const m of MODELS) {
+    const b = document.createElement("button");
+    b.className = "model"; b.type = "button"; b.setAttribute("role", "radio");
+    b.setAttribute("aria-checked", String(current && current.id === m.id));
+    const t = document.createElement("b"); t.textContent = m.short;
+    const s = document.createElement("span"); s.textContent = m.soon ? "Yakında" : m.desc;
+    b.append(t, s);
+    if (m.soon) { b.disabled = true; b.style.opacity = "0.55"; b.style.cursor = "default"; }
+    else b.addEventListener("click", () => selectModel(m));
+    p.append(b);
+  }
+}
+
+// ---------- loading ----------
+const mb = (n) => (n / 1e6).toLocaleString("tr-TR", { maximumFractionDigits: 1 });
+function setProgress(frac, stage) {
+  const pct = Math.round(Math.max(0, Math.min(1, frac)) * 100);
+  $("loader").hidden = false;
+  $("bar-fill").style.width = pct + "%"; $("bar").setAttribute("aria-valuenow", String(pct));
+  $("load-pct").textContent = frac >= 0 ? "%" + pct : "";
+  $("load-stage").textContent = stage;
+}
+async function selectModel(m) {
+  if (loading || (current && current.id === m.id && wllama)) return;
+  if (busy && abort) abort.abort();
+  loading = true; current = m; store.set("mb-model", m.id); renderPicker(); canSend();
+  newChat();
+  try {
+    if (wllama) { try { await wllama.exit(); } catch (e) {} wllama = null; }
+    setProgress(0, m.name + " indiriliyor");
+    const w = new Wllama({ default: "./wllama/wllama.wasm" }, { suppressNativeLog: true, logger: { debug() {}, log() {}, warn: console.warn, error: console.error } });
+    const url = new URL(m.url, location.href).href;
+    const params = {
+      n_ctx: m.ctx,
+      progressCallback: ({ loaded, total }) => {
+        if (current !== m) return;
+        const tot = total || m.mb * 1e6;
+        setProgress(loaded / tot, `${m.name} indiriliyor · ${mb(loaded)} / ${mb(tot)} MB`);
+      },
+    };
+    try { await w.loadModelFromUrl(url, params); }
+    catch (e) {
+      console.warn("GPU load failed, retrying on CPU", e);
+      await w.loadModelFromUrl(url, { ...params, n_gpu_layers: 0 });
+    }
+    if (current !== m) { await w.exit(); return; }
+    wllama = w;
+    setProgress(1, m.name + " hazır");
+    setTimeout(() => { if (wllama === w) $("loader").hidden = true; }, 900);
+  } catch (e) {
+    console.error(e);
+    setProgress(-1, "Model yüklenemedi. Sayfayı yenileyip tekrar dene. (" + (e && e.message ? e.message : e) + ")");
+    current = null; renderPicker();
+  } finally { loading = false; canSend(); }
+}
+
+// ---------- prompt building ----------
+// 1220: ChatML · 1218: <|user|> … <|end|> · 1028 (nano): each message is one <s> sentence </s>
+const fmtTurn = {
+  chatml: (r, t) => `<|im_start|>${r === "user" ? "user" : "assistant"}\n${t}<|im_end|>\n`,
+  phi: (r, t) => `<|${r === "user" ? "user" : "assistant"}|>\n${t}<|end|>\n`,
+  sentences: (r, t) => `<s>${t}</s>`,
+};
+const fmtStart = { chatml: "<|im_start|>assistant\n", phi: "<|assistant|>\n", sentences: "<s>" };
+const fmtStop = { chatml: ["<|im_end|>", "<|im_start|>"], phi: ["<|end|>", "<|user|>", "<|assistant|>"], sentences: ["</s>"] };
+
+async function buildPrompt(m, maxNew) {
+  const budget = m.fmt === "sentences" ? 72 : m.ctx - maxNew - 8;
+  const turns = convo.filter((c) => c.text && c.role && !c.pending);
+  let prompt = "", used = 0;
+  for (let i = turns.length - 1; i >= 0; i--) {
+    const piece = fmtTurn[m.fmt](turns[i].role, turns[i].text);
+    const n = (await wllama.tokenize(piece, { parseSpecial: true })).length;
+    if (used + n > budget && prompt) break;
+    prompt = piece + prompt; used += n;
+    if (used > budget) break;
+  }
+  prompt += fmtStart[m.fmt];
+  // llama.cpp adds BOS by itself when the model wants it; don't send a second one
+  if (prompt.startsWith("<s>") && m.autoBos === undefined) {
+    const a = await wllama.tokenize("a", { addSpecial: true }), b = await wllama.tokenize("a", { addSpecial: false });
+    m.autoBos = a.length > b.length;
+  }
+  if (m.autoBos && prompt.startsWith("<s>")) prompt = prompt.slice(3);
+  return prompt;
+}
+
+// ---------- generation ----------
+async function generate(m, prompt, maxNew, onText, signal) {
+  let text = "";
+  await wllama.createCompletion({
+    prompt, stream: true, max_tokens: maxNew, temperature: Number(temp.value), top_p: 0.9, top_k: 40,
+    repeat_penalty: 1.1, repeat_last_n: 64, stop: fmtStop[m.fmt], cache_prompt: true, abortSignal: signal,
+    onData: (chunk) => { const t = chunk.choices && chunk.choices[0] ? chunk.choices[0].text : ""; if (t) { text += t; onText(text); } },
+  });
+  return text;
+}
+
+async function reply() {
+  const m = current; if (!wllama || !m) return;
+  busy = true; abort = new AbortController(); setBusy(true);
+  const bot = addBot(m);
+  const bodyEl = bot.el.querySelector(".body");
+  const cursor = document.createElement("span"); cursor.className = "cursor";
+  const tn = document.createTextNode("");
+  const maxNew = Number(maxt.value);
+  let full = "";
+  try {
+    const show = (t) => { const stick = nearBottom(); tn.data = t.replace(/^\s+/, ""); if (!tn.parentNode) { bodyEl.textContent = ""; bodyEl.append(tn, cursor); } if (stick) toBottom(); };
+    let prompt = await buildPrompt(m, maxNew);
+    if (m.fmt === "sentences") {
+      // nano writes sentence by sentence; keep going until the reply is a few sentences long
+      for (let s = 0; s < 4 && !abort.signal.aborted; s++) {
+        const left = maxNew - Math.round(full.length / 3);
+        if (left < 8) break;
+        const part = (await generate(m, prompt, Math.min(left, 48), (t) => show((full ? full + " " : "") + t), abort.signal)).trim();
+        if (part) full = full ? full + " " + part : part;
+        if (full.length > 70) break;
+        prompt += part + "</s><s>";
+      }
+    } else {
+      full = (await generate(m, prompt, maxNew, show, abort.signal)).trim();
+    }
+  } catch (e) {
+    if (!(abort && abort.signal.aborted)) { console.error(e); bodyEl.classList.add("err"); full = full || "Bir hata oluştu: " + (e && e.message ? e.message : e); }
+  }
+  cursor.remove();
+  bot.text = full; bot.pending = false;
+  bodyEl.textContent = full || "…";
+  const asked = convo.slice(0, convo.indexOf(bot)).reverse().find((c) => c.role === "user");
+  if (full && !bodyEl.classList.contains("err")) logExchange(m, asked ? asked.text : "", full);
+  finishBot(bot);
+  busy = false; abort = null; setBusy(false);
+}
+
+// ---------- thread UI ----------
+const scroller = $("scroll");
+const nearBottom = () => scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 140;
+const toBottom = () => { scroller.scrollTop = scroller.scrollHeight; };
+function addUser(text) {
+  $("empty").hidden = true;
+  const el = document.createElement("div"); el.className = "msg user";
+  const b = document.createElement("div"); b.className = "body"; b.textContent = text; el.append(b);
+  $("thread").append(el); convo.push({ role: "user", text, el }); toBottom();
+}
+function addBot(m) {
+  const el = document.createElement("div"); el.className = "msg bot";
+  const who = document.createElement("div"); who.className = "who"; who.textContent = m.name;
+  const b = document.createElement("div"); b.className = "body"; const d = document.createElement("span"); d.className = "dots"; b.append(d);
+  el.append(who, b); $("thread").append(el);
+  const c = { role: "bot", text: "", el, pending: true }; convo.push(c); toBottom(); return c;
+}
+const ICON_COPY = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/></svg>';
+const ICON_REDO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5"/></svg>';
+function finishBot(c) {
+  if (!c.text) return;
+  const acts = document.createElement("div"); acts.className = "acts";
+  const copy = document.createElement("button"); copy.className = "icon-btn"; copy.type = "button"; copy.title = "Kopyala"; copy.setAttribute("aria-label", "Kopyala"); copy.innerHTML = ICON_COPY;
+  copy.addEventListener("click", () => { try { navigator.clipboard.writeText(c.text); } catch (e) {} });
+  const redo = document.createElement("button"); redo.className = "icon-btn"; redo.type = "button"; redo.title = "Yeniden yaz"; redo.setAttribute("aria-label", "Yeniden yaz"); redo.innerHTML = ICON_REDO;
+  redo.addEventListener("click", () => {
+    if (busy || !wllama || convo[convo.length - 1] !== c) return;
+    convo.pop(); c.el.remove(); reply();
+  });
+  acts.append(copy, redo); c.el.append(acts);
+}
+function newChat() {
+  if (busy && abort) abort.abort();
+  convo.length = 0;
+  const t = $("thread"); t.textContent = ""; t.append($("empty")); $("empty").hidden = false;
+}
+
+// ---------- composer ----------
+const ta = $("msg"), send = $("send");
+const grow = () => { ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight, 160) + "px"; };
+function canSend() { send.disabled = busy ? false : (!wllama || loading || !ta.value.trim()); }
+function setBusy(on) { send.classList.toggle("busy", on); send.setAttribute("aria-label", on ? "Durdur" : "Gönder"); canSend(); }
+ta.addEventListener("input", () => { grow(); canSend(); });
+ta.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey && !e.isComposing && !/Mobi|Android|iPhone|iPad/.test(navigator.userAgent)) { e.preventDefault(); submit(); }
+});
+function submit() { const f = $("form"); f.requestSubmit ? f.requestSubmit() : f.dispatchEvent(new Event("submit", { cancelable: true })); }
+$("form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  if (busy) { if (abort) abort.abort(); return; }
+  const text = ta.value.replace(/\s+/g, " ").trim();
+  if (!text || !wllama || loading) return;
+  ta.value = ""; grow(); addUser(text); reply();
+});
+$("new-btn").addEventListener("click", () => { newChat(); ta.focus(); });
+for (const q of CHIPS) {
+  const c = document.createElement("button"); c.className = "chip"; c.type = "button"; c.textContent = q;
+  c.addEventListener("click", () => { if (!wllama || loading || busy) return; addUser(q); reply(); });
+  $("chips").append(c);
+}
+
+// ---------- start ----------
+const saved = MODELS.find((m) => m.id === store.get("mb-model") && !m.soon);
+selectModel(saved || MODELS.find((m) => m.isDefault));
+</script>
+</body>
+</html>
