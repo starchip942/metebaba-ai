@@ -155,6 +155,7 @@
 import { Wllama } from "./wllama/index.min.js";
 
 const $ = (id) => document.getElementById(id);
+const EMPTY = document.getElementById("empty");
 const MODELS = [
   { id: "1220", name: "MeteBaba 120M 1220", short: "120M 1220", desc: "En yeni · en akıllı", mb: 135,
     url: "models/metebaba-120m-1220-q8_0-00001-of-00003.gguf", ctx: 2048, fmt: "chatml", soon: true },
@@ -347,7 +348,7 @@ const scroller = $("scroll");
 const nearBottom = () => scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 140;
 const toBottom = () => { scroller.scrollTop = scroller.scrollHeight; };
 function addUser(text) {
-  $("empty").hidden = true;
+  EMPTY.hidden = true;
   const el = document.createElement("div"); el.className = "msg user";
   const b = document.createElement("div"); b.className = "body"; b.textContent = text; el.append(b);
   $("thread").append(el); convo.push({ role: "user", text, el }); toBottom();
@@ -376,7 +377,7 @@ function finishBot(c) {
 function newChat() {
   if (busy && abort) abort.abort();
   convo.length = 0;
-  const t = $("thread"); t.textContent = ""; t.append($("empty")); $("empty").hidden = false;
+  const t = $("thread"); t.textContent = ""; t.append(EMPTY); EMPTY.hidden = false;
 }
 
 // ---------- composer ----------
