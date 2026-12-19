@@ -41,8 +41,8 @@
   .icon-btn svg { width: 20px; height: 20px; }
 
   .picker { display: flex; gap: 8px; padding: 12px 16px 0; max-width: 820px; width: 100%; margin: 0 auto; }
-  .model { flex: 1; min-width: 0; text-align: left; background: var(--bg2); border: 1.5px solid transparent; border-radius: 12px;
-           padding: 9px 12px; display: flex; flex-direction: column; gap: 1px; }
+  .model { flex: 1; min-width: 0; text-align: center; background: var(--bg2); border: 1.5px solid transparent; border-radius: 12px;
+           padding: 11px 12px; display: flex; flex-direction: column; gap: 1px; }
   .model:hover { border-color: var(--line); }
   .model[aria-checked="true"] { background: var(--accent-soft); border-color: var(--accent); }
   .model b { font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -213,8 +213,7 @@ function renderPicker() {
     b.className = "model"; b.type = "button"; b.setAttribute("role", "radio");
     b.setAttribute("aria-checked", String(current && current.id === m.id));
     const t = document.createElement("b"); t.textContent = m.short;
-    const s = document.createElement("span"); s.textContent = m.soon ? "Yakında" : m.desc;
-    b.append(t, s);
+    b.append(t);
     if (m.soon) { b.disabled = true; b.style.opacity = "0.55"; b.style.cursor = "default"; }
     else b.addEventListener("click", () => selectModel(m));
     p.append(b);
